@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Milk Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#F5F6F0;
+    --ink:#24321F;
+    --ink-soft:#5B6650;
+    --card:#FFFFFF;
+    --border:#DCE1CD;
+    --am:#C8891E;
+    --am-bg:#FBF0DC;
+    --pm:#3D4E7C;
+    --pm-bg:#E7EBF4;
+    --danger:#B4483A;
+    --font-display:'Fraunces', serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:var(--font-body);
+    background:var(--bg);
+    color:var(--ink);
+    background-image:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 38px,
+        rgba(36,50,31,0.05) 39px
+      );
+  }
+  .wrap{
+    max-width:720px;
+    margin:0 auto;
+    padding:28px 18px 60px;
+  }
+  header{
+    margin-bottom:22px;
+    padding-bottom:16px;
+    border-bottom:2px solid var(--ink);
+  }
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 6px;
+  }
+  h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:32px;
+    margin:0 0 4px;
+    letter-spacing:-0.01em;
+  }
+  .sub{
+    font-size:14px;
+    color:var(--ink-soft);
+    margin:0;
+  }
+
+  .summary{
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr;
+    gap:10px;
+    margin-bottom:22px;
+  }
+  .sum-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:12px 10px;
+    text-align:center;
+  }
+  .sum-card .label{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+  }
+  .sum-card .val{
+    font-family:var(--font-display);
+    font-size:22px;
+    font-weight:600;
+  }
+  .sum-card.am{border-color:var(--am);}
+  .sum-card.pm{border-color:var(--pm);}
+
+  .summary-all{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:22px;
+  }
+  .sum-card.all{
+    background:var(--ink);
+    border-color:var(--ink);
+    color:#fff;
+  }
+  .sum-card.all .label{color:rgba(255,255,255,0.7);}
+
+  .panel{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:18px;
+    margin-bottom:24px;
+  }
+  .total-panel{
+    padding:14px 18px;
+    background:var(--ink);
+    color:#fff;
+    border-color:var(--ink);
+  }
+  .total-row{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .total-row .label{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:rgba(255,255,255,0.65);
+    margin-bottom:4px;
+  }
+  .total-row .grand-val{
+    font-family:var(--font-display);
+    font-size:24px;
+    font-weight:600;
+  }
+  .panel h2{
+    font-family:var(--font-display);
+    font-size:18px;
+    margin:0 0 14px;
+  }
+  .form-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .form-grid .full{grid-column:1 / -1;}
+  label{
+    display:block;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-bottom:4px;
+  }
+  input, select{
+    width:100%;
+    font-family:var(--font-body);
+    font-size:15px;
+    padding:9px 10px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    background:#fff;
+    color:var(--ink);
+  }
+  input:focus, select:focus{
+    outline:2px solid var(--ink);
+    outline-offset:1px;
+  }
+  .session-toggle{
+    display:flex;
+    gap:8px;
+  }
+  .session-toggle button{
+    flex:1;
+    padding:9px 10px;
+    border-radius:6px;
+    border:1px solid var(--border);
+    background:#fff;
+    font-family:var(--font-body);
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+  }
+  .session-toggle button.active.morning{
+    background:var(--am-bg);
+    border-color:var(--am);
+    color:var(--am);
+  }
+  .session-toggle button.active.evening{
+    background:var(--pm-bg);
+    border-color:var(--pm);
+    color:var(--pm);
+  }
+  .actions-row{
+    display:flex;
+    gap:10px;
+    margin-top:14px;
+  }
+  .btn{
+    font-family:var(--font-body);
+    font-weight:600;
+    font-size:14px;
+    padding:10px 16px;
+    border-radius:6px;
+    border:1px solid var(--ink);
+    background:var(--ink);
+    color:#fff;
+    cursor:pointer;
+  }
+  .btn.secondary{
+    background:#fff;
+    color:var(--ink);
+  }
+  .btn:disabled{opacity:0.5; cursor:not-allowed;}
+
+  .ledger h2{
+    font-family:var(--font-display);
+    font-size:18px;
+    margin:0 0 12px;
+  }
+  .day-group{
+    margin-bottom:18px;
+  }
+  .day-head{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:0.05em;
+    color:var(--ink-soft);
+    margin-bottom:6px;
+    display:flex;
+    justify-content:space-between;
+  }
+  .entry-row{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 12px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:6px;
+  }
+  .entry-row .icon{
+    width:30px;height:30px;flex:0 0 auto;
+  }
+  .entry-row .mid{
+    flex:1;
+    display:flex;
+    flex-wrap:wrap;
+    gap:2px 14px;
+    font-family:var(--font-mono);
+    font-size:13px;
+  }
+  .entry-row .mid .qty{
+    font-size:16px;
+    font-weight:600;
+  }
+  .entry-row .mid .detail{
+    color:var(--ink-soft);
+  }
+  .entry-row .row-actions{
+    display:flex;
+    gap:6px;
+  }
+  .icon-btn{
+    background:none;
+    border:none;
+    cursor:pointer;
+    font-size:15px;
+    color:var(--ink-soft);
+    padding:4px 6px;
+    border-radius:4px;
+  }
+  .icon-btn:hover{background:rgba(0,0,0,0.06); color:var(--ink);}
+  .icon-btn.danger:hover{color:var(--danger);}
+
+  .day-total{
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--ink-soft);
+    text-align:right;
+    padding:2px 4px 0;
+  }
+
+  .empty{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:14px;
+    padding:30px 10px;
+    border:1px dashed var(--border);
+    border-radius:8px;
+  }
+
+  .bills-panel input[type="month"]{
+    max-width:220px;
+  }
+  .bill-card{
+    background:#fff;
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:14px;
+    margin-bottom:12px;
+  }
+  .bill-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:10px;
+  }
+  .bill-title{
+    font-family:var(--font-display);
+    font-weight:600;
+    font-size:16px;
+  }
+  .bill-range{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--ink-soft);
+    font-weight:400;
+  }
+  .bill-stats{
+    display:flex;
+    gap:18px;
+    margin-bottom:12px;
+  }
+  .bill-stats > div{
+    display:flex;
+    flex-direction:column;
+  }
+  .bill-stats .label{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:2px;
+  }
+  .bill-stats .v{
+    font-family:var(--font-mono);
+    font-size:15px;
+    font-weight:600;
+  }
+  .bill-download{
+    width:100%;
+  }
+
+  .footer-actions{
+    text-align:center;
+    margin-top:28px;
+  }
+  .link-btn{
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    font-size:12px;
+    text-decoration:underline;
+    cursor:pointer;
+  }
+
+  @media (max-width:420px){
+    .summary{grid-template-columns:1fr 1fr 1fr; gap:6px;}
+    .sum-card .val{font-size:18px;}
+    h1{font-size:26px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Daily deliveries — Thirumala Milk Center</p>
+    <h1>Milk Ledger</h1>
+    <p class="sub">Log your morning and evening milk, keep a running record.</p>
+  </header>
+
+  <div class="summary" id="summary"></div>
+  <div class="panel total-panel" id="grand-total-panel">
+    <div class="total-row">
+      <div>
+        <div class="label">All-time total quantity</div>
+        <div class="grand-val" id="grand-liters">0 L</div>
+      </div>
+      <div>
+        <div class="label">All-time total amount</div>
+        <div class="grand-val" id="grand-amount">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2 id="form-title">Add today's entry</h2>
+    <div class="form-grid">
+      <div class="full">
+        <label>Session</label>
+        <div class="session-toggle">
+          <button type="button" id="btn-morning" class="morning active">☀ Morning</button>
+          <button type="button" id="btn-evening" class="evening">☾ Evening</button>
+        </div>
+      </div>
+      <div>
+        <label for="f-date">Date</label>
+        <input type="date" id="f-date">
+      </div>
+      <div>
+        <label for="f-liters">Quantity (litres)</label>
+        <input type="number" id="f-liters" step="0.1" min="0" placeholder="e.g. 8.5">
+      </div>
+      <div>
+        <label for="f-fat">Fat % (optional)</label>
+        <input type="number" id="f-fat" step="0.1" min="0" placeholder="e.g. 4.2">
+      </div>
+      <div>
+        <label for="f-rate">Rate ₹/litre (optional)</label>
+        <input type="number" id="f-rate" step="0.1" min="0" placeholder="e.g. 45">
+      </div>
+    </div>
+    <div class="actions-row">
+      <button class="btn" id="btn-save">Add entry</button>
+      <button class="btn secondary" id="btn-cancel" style="display:none;">Cancel edit</button>
+    </div>
+  </div>
+
+  <div class="ledger">
+    <h2>Records</h2>
+    <div id="loading" class="empty">Loading your ledger…</div>
+    <div id="ledger-body" style="display:none;"></div>
+  </div>
+
+  <div class="panel bills-panel">
+    <h2>Monthly Bills</h2>
+    <label for="bill-month">Select month</label>
+    <input type="month" id="bill-month">
+    <div id="bills-container" style="margin-top:14px;"></div>
+  </div>
+
+  <div class="footer-actions">
+    <button class="link-btn" id="btn-reset">Clear all records</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'milk_entries';
+let entries = [];
+let editingId = null;
+let session = 'morning';
+
+const dateInput = document.getElementById('f-date');
+const litersInput = document.getElementById('f-liters');
+const fatInput = document.getElementById('f-fat');
+const rateInput = document.getElementById('f-rate');
+const btnMorning = document.getElementById('btn-morning');
+const btnEvening = document.getElementById('btn-evening');
+const btnSave = document.getElementById('btn-save');
+const btnCancel = document.getElementById('btn-cancel');
+const btnReset = document.getElementById('btn-reset');
+const formTitle = document.getElementById('form-title');
+const loadingEl = document.getElementById('loading');
+const ledgerBody = document.getElementById('ledger-body');
+const summaryEl = document.getElementById('summary');
+
+function todayStr(){
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+dateInput.value = todayStr();
+
+function setSession(s){
+  session = s;
+  btnMorning.classList.toggle('active', s === 'morning');
+  btnEvening.classList.toggle('active', s === 'evening');
+}
+btnMorning.addEventListener('click', () => setSession('morning'));
+btnEvening.addEventListener('click', () => setSession('evening'));
+
+function sunIcon(color){
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="5" fill="${color}"/><g stroke="${color}" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="1.5" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="22.5"/><line x1="1.5" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="22.5" y2="12"/><line x1="4.5" y1="4.5" x2="6.6" y2="6.6"/><line x1="17.4" y1="17.4" x2="19.5" y2="19.5"/><line x1="4.5" y1="19.5" x2="6.6" y2="17.4"/><line x1="17.4" y1="6.6" x2="19.5" y2="4.5"/></g></svg>`;
+}
+function moonIcon(color){
+  return `<svg class="icon" viewBox="0 0 24 24" fill="none"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" fill="${color}"/></svg>`;
+}
+
+const MONTH_NAMES = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function formatDateShort(dateStr){
+  const [y,m,d] = dateStr.split('-').map(Number);
+  return `${d} ${MONTH_NAMES[m]} ${y}`;
+}
+
+const billMonthInput = document.getElementById('bill-month');
+const billsContainer = document.getElementById('bills-container');
+
+function currentMonthStr(){
+  return new Date().toISOString().slice(0,7);
+}
+billMonthInput.value = currentMonthStr();
+billMonthInput.addEventListener('change', renderBills);
+
+function getBillPeriods(year, month){
+  const lastDay = new Date(year, month, 0).getDate();
+  return [
+    {label:'Bill 1', from:1, to:10},
+    {label:'Bill 2', from:11, to:20},
+    {label:'Bill 3', from:21, to:lastDay},
+  ];
+}
+
+function renderBills(){
+  const val = billMonthInput.value;
+  if(!val){ billsContainer.innerHTML = ''; return; }
+  const [yearStr, monthStr] = val.split('-');
+  const year = parseInt(yearStr,10);
+  const month = parseInt(monthStr,10);
+  const periods = getBillPeriods(year, month);
+  const monthEntries = entries.filter(e => e.date.startsWith(val));
+
+  let html = '';
+  periods.forEach(p => {
+    const periodEntries = monthEntries.filter(e => {
+      const day = parseInt(e.date.slice(8,10),10);
+      return day >= p.from && day <= p.to;
+    });
+    const totalLiters = periodEntries.reduce((s,e)=>s+e.liters,0);
+    const totalAmount = periodEntries.reduce((s,e)=>{ const a = amountOf(e); return a !== null ? s+a : s; },0);
+    const hasAmount = periodEntries.some(e => e.rate !== null && e.rate !== undefined);
+
+    html += `<div class="bill-card">
+      <div class="bill-head">
+        <div class="bill-title">${p.label} <span class="bill-range">(${p.from}–${p.to} ${MONTH_NAMES[month]})</span></div>
+      </div>
+      <div class="bill-stats">
+        <div><span class="label">Litres</span><span class="v">${fmt(totalLiters)} L</span></div>
+        <div><span class="label">Amount</span><span class="v">${hasAmount ? '₹'+fmt(totalAmount) : '—'}</span></div>
+        <div><span class="label">Entries</span><span class="v">${periodEntries.length}</span></div>
+      </div>
+      <button class="btn secondary bill-download" data-from="${p.from}" data-to="${p.to}" ${periodEntries.length === 0 ? 'disabled' : ''}>Download PDF</button>
+    </div>`;
+  });
+  billsContainer.innerHTML = html;
+
+  billsContainer.querySelectorAll('.bill-download').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const from = parseInt(btn.dataset.from,10);
+      const to = parseInt(btn.dataset.to,10);
+      const periodEntries = monthEntries.filter(e => {
+        const day = parseInt(e.date.slice(8,10),10);
+        return day >= from && day <= to;
+      });
+      const periodLabel = `${from} ${MONTH_NAMES[month]} ${year} to ${to} ${MONTH_NAMES[month]} ${year}`;
+      downloadBillPDF(periodEntries, periodLabel, `${from}-${to}_${MONTH_NAMES[month]}_${year}`);
+    });
+  });
+}
+
+function downloadBillPDF(periodEntries, periodLabel, filenamePart){
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  let y = 20;
+
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(16);
+  doc.text('Milk Bill', 105, y, {align:'center'});
+  y += 8;
+  doc.setFontSize(11);
+  doc.setFont('helvetica','normal');
+  doc.text('Thirumala Milk Center', 105, y, {align:'center'});
+  y += 6;
+  doc.text(`Billing period: ${periodLabel}`, 105, y, {align:'center'});
+  y += 12;
+
+  const cols = [
+    {label:'Date', x:14},
+    {label:'Session', x:50},
+    {label:'Litres', x:82},
+    {label:'Fat %', x:108},
+    {label:'Rate Rs/L', x:134},
+    {label:'Amount Rs', x:166},
+  ];
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(10);
+  cols.forEach(c => doc.text(c.label, c.x, y));
+  y += 2;
+  doc.setLineWidth(0.3);
+  doc.line(14, y, 196, y);
+  y += 6;
+
+  doc.setFont('helvetica','normal');
+  const sorted = [...periodEntries].sort((a,b) => a.date === b.date ? (a.session === 'morning' ? -1 : 1) : a.date.localeCompare(b.date));
+  let totalLiters = 0, totalAmount = 0, hasAmount = false;
+
+  sorted.forEach(e => {
+    if(y > 275){ doc.addPage(); y = 20; }
+    const amount = amountOf(e);
+    totalLiters += e.liters;
+    if(amount !== null){ totalAmount += amount; hasAmount = true; }
+    doc.text(formatDateShort(e.date), cols[0].x, y);
+    doc.text(e.session === 'morning' ? 'Morning' : 'Evening', cols[1].x, y);
+    doc.text(fmt(e.liters), cols[2].x, y);
+    doc.text(e.fat !== null && e.fat !== undefined ? fmt(e.fat) : '-', cols[3].x, y);
+    doc.text(e.rate !== null && e.rate !== undefined ? fmt(e.rate) : '-', cols[4].x, y);
+    doc.text(amount !== null ? fmt(amount) : '-', cols[5].x, y);
+    y += 7;
+  });
+
+  y += 2;
+  doc.line(14, y, 196, y);
+  y += 8;
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(11);
+  doc.text(`Total litres: ${fmt(totalLiters)} L`, 14, y);
+  if(hasAmount){
+    doc.text(`Total amount: Rs ${fmt(totalAmount)}`, 120, y);
+  }
+  y += 12;
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(8);
+  doc.text(`Generated on ${new Date().toLocaleDateString('en-IN')}`, 14, y);
+
+  doc.save(`Milk_Bill_${filenamePart}.pdf`);
+}
+
+async function loadEntries(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, false);
+    entries = res ? JSON.parse(res.value) : [];
+  }catch(e){
+    entries = [];
+  }
+  loadingEl.style.display = 'none';
+  ledgerBody.style.display = 'block';
+  render();
+}
+
+async function persist(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(entries), false);
+  }catch(e){
+    console.error('Storage save failed', e);
+  }
+}
+
+function resetForm(){
+  editingId = null;
+  dateInput.value = todayStr();
+  litersInput.value = '';
+  fatInput.value = '';
+  rateInput.value = '';
+  setSession('morning');
+  formTitle.textContent = "Add today's entry";
+  btnSave.textContent = 'Add entry';
+  btnCancel.style.display = 'none';
+}
+
+btnSave.addEventListener('click', async () => {
+  const date = dateInput.value;
+  const liters = parseFloat(litersInput.value);
+  if(!date || isNaN(liters) || liters < 0){
+    alert('Please enter a date and a valid quantity in litres.');
+    return;
+  }
+  const fat = fatInput.value === '' ? null : parseFloat(fatInput.value);
+  const rate = rateInput.value === '' ? null : parseFloat(rateInput.value);
+
+  if(editingId){
+    const idx = entries.findIndex(e => e.id === editingId);
+    if(idx !== -1){
+      entries[idx] = {...entries[idx], date, session, liters, fat, rate};
+    }
+  } else {
+    entries.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2,7),
+      date, session, liters, fat, rate
+    });
+  }
+  await persist();
+  resetForm();
+  render();
+});
+
+btnCancel.addEventListener('click', resetForm);
+
+btnReset.addEventListener('click', async () => {
+  if(!confirm('This will permanently delete all your milk records. Continue?')) return;
+  entries = [];
+  await persist();
+  render();
+});
+
+function startEdit(id){
+  const e = entries.find(x => x.id === id);
+  if(!e) return;
+  editingId = id;
+  dateInput.value = e.date;
+  litersInput.value = e.liters;
+  fatInput.value = e.fat ?? '';
+  rateInput.value = e.rate ?? '';
+  setSession(e.session);
+  formTitle.textContent = 'Edit entry';
+  btnSave.textContent = 'Update entry';
+  btnCancel.style.display = 'inline-block';
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+async function deleteEntry(id){
+  if(!confirm('Delete this entry?')) return;
+  entries = entries.filter(e => e.id !== id);
+  await persist();
+  if(editingId === id) resetForm();
+  render();
+}
+
+function fmt(n){
+  if(n === null || n === undefined || isNaN(n)) return '';
+  return Number(n).toLocaleString('en-IN', {maximumFractionDigits:1});
+}
+
+function amountOf(e){
+  if(e.rate === null || e.rate === undefined) return null;
+  return e.liters * e.rate;
+}
+
+function render(){
+  // Summary: today's AM / PM / total
+  const today = todayStr();
+  const todays = entries.filter(e => e.date === today);
+  const am = todays.filter(e => e.session === 'morning').reduce((s,e)=>s+e.liters,0);
+  const pm = todays.filter(e => e.session === 'evening').reduce((s,e)=>s+e.liters,0);
+  summaryEl.innerHTML = `
+    <div class="sum-card am">
+      <div class="label">Today · AM</div>
+      <div class="val">${fmt(am)} L</div>
+    </div>
+    <div class="sum-card pm">
+      <div class="label">Today · PM</div>
+      <div class="val">${fmt(pm)} L</div>
+    </div>
+    <div class="sum-card">
+      <div class="label">Today · Total</div>
+      <div class="val">${fmt(am+pm)} L</div>
+    </div>
+  `;
+
+  // All-time grand totals
+  const grandLiters = entries.reduce((s,e)=>s+e.liters,0);
+  const grandAmount = entries.reduce((s,e)=>{
+    const a = amountOf(e);
+    return a !== null ? s + a : s;
+  },0);
+  const anyRateEver = entries.some(e => e.rate !== null && e.rate !== undefined);
+  document.getElementById('grand-liters').textContent = `${fmt(grandLiters)} L`;
+  document.getElementById('grand-amount').textContent = anyRateEver ? `₹${fmt(grandAmount)}` : '—';
+
+  if(entries.length === 0){
+    ledgerBody.innerHTML = `<div class="empty">No entries yet. Add your first morning or evening delivery above.</div>`;
+    return;
+  }
+
+  // group by date desc
+  const byDate = {};
+  entries.forEach(e => {
+    (byDate[e.date] = byDate[e.date] || []).push(e);
+  });
+  const dates = Object.keys(byDate).sort((a,b) => b.localeCompare(a));
+
+  let html = '';
+  dates.forEach(date => {
+    const dayEntries = byDate[date].sort((a,b) => a.session === 'morning' ? -1 : 1);
+    const dayLiters = dayEntries.reduce((s,e)=>s+e.liters,0);
+    const dayAmount = dayEntries.reduce((s,e)=>{
+      const a = amountOf(e);
+      return a !== null ? s + a : s;
+    },0);
+    const hasAnyRate = dayEntries.some(e => e.rate !== null);
+
+    const dObj = new Date(date + 'T00:00:00');
+    const dLabel = dObj.toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+
+    html += `<div class="day-group">
+      <div class="day-head"><span>${dLabel}</span><span>${fmt(dayLiters)} L total</span></div>`;
+
+    dayEntries.forEach(e => {
+      const isAM = e.session === 'morning';
+      const amount = amountOf(e);
+      html += `<div class="entry-row">
+        ${isAM ? sunIcon('#C8891E') : moonIcon('#3D4E7C')}
+        <div class="mid">
+          <span class="qty">${fmt(e.liters)} L</span>
+          <span class="detail">${isAM ? 'Morning' : 'Evening'}</span>
+          ${e.fat !== null && e.fat !== undefined ? `<span class="detail">Fat ${fmt(e.fat)}%</span>` : ''}
+          ${e.rate !== null && e.rate !== undefined ? `<span class="detail">₹${fmt(e.rate)}/L</span>` : ''}
+          ${amount !== null ? `<span class="detail">= ₹${fmt(amount)}</span>` : ''}
+        </div>
+        <div class="row-actions">
+          <button class="icon-btn" title="Edit" onclick="startEdit('${e.id}')">✎</button>
+          <button class="icon-btn danger" title="Delete" onclick="deleteEntry('${e.id}')">✕</button>
+        </div>
+      </div>`;
+    });
+
+    if(hasAnyRate){
+      html += `<div class="day-total">Day earnings: ₹${fmt(dayAmount)}</div>`;
+    }
+    html += `</div>`;
+  });
+
+  ledgerBody.innerHTML = html;
+  renderBills();
+}
+
+loadEntries();
+</script>
+</body>
+</html>
